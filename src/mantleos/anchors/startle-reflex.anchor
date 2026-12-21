@@ -1,0 +1,15 @@
+anchor StartleReflex
+input digest_changed in {yes, no}
+input self_authored in {yes, no}
+input has_secret in {yes, no}
+input mind_ready in {yes, no}
+states in {idle}
+outputs in {IGNORE, SEAL_AND_WAKE_MIND, SEAL_AND_HOLD_DUTY, WAKE_MIND, HOLD_DUTY}
+on idle no * * * -> IGNORE idle
+on idle yes yes * * -> IGNORE idle
+on idle yes no yes yes -> SEAL_AND_WAKE_MIND idle
+on idle yes no yes no -> SEAL_AND_HOLD_DUTY idle
+on idle yes no no yes -> WAKE_MIND idle
+on idle yes no no no -> HOLD_DUTY idle
+assert * no * * * -> IGNORE *
+assert * yes yes * * -> IGNORE *

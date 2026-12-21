@@ -1,5 +1,7 @@
 # KPP protocol, MantleOS testbed and shared implementation
 
+Default finite app delivery → one runnable Name.anchor.md. Run `kpp app demo` then `python3 -I PocketPad.anchor.md --verify`. See the app recipe in src/mantleos/kpp/resources/docs/APP.md. Explicit design, blueprint and Canvas targets retain their own formats.
+
 KPP is the independently maintained development protocol. MantleOS is the
 creator's experimental testbed for exploring AI embodiment through code. Both
 use the same mantleos implementation; the standalone kpp namespace is a facade.
@@ -212,3 +214,41 @@ below the confidence threshold. Recipes involving Anchor coding surface
 `anchor-decision-boost` as `RECOMMENDED_OPTIONAL` (especially alongside
 `openrouter-mind` or an OpenRouter API key). See
 docs/ANCHOR-DECISION-BOOST.md.
+
+## Finite decisions and trusted ports
+
+Run the same command with either kpp or mantleos. Use the module form from a
+checkout with src on PYTHONPATH. For example, run python -m kpp nucleus laws
+to inspect the nine frozen tables. A minimal finite file is
+
+    anchor Consent
+    input choice in {no, yes}
+    states in {idle}
+    outputs in {stop, propose}
+    on idle no -> stop idle
+    on idle yes -> propose idle
+    assert idle no -> stop idle
+
+Use nucleus check FILE, ir, audit, minimize, compare FILE OTHER or induct
+FILE --data JSON. The induction data contains arrays safe and unsafe_outputs.
+Trace rows list ordered inputs, output and successor state. Use trace FILE
+--data JSON with an array of rows. Wire and bundle take multiple files and
+an object with edges. Each edge has from, to, input and a total map over
+source output symbols. Bundles also require traces keyed by rule name and
+validate each connected value at every step. Compile and recover apply to
+binary machines with explicit budgets and supply. Recovery takes a JSON
+object with word and signal and optional fault and shield. All CLI results
+have authority NONE. The initial state is the first declared state. Earlier
+versioned finite syntax is rejected. Blueprint execution, constitutional
+definitions and typed relationships retain their own contracts.
+
+ScopeLaw routes large tables to decomposition and effects to trusted ports.
+FacetLaw and CapabilityLaw guide inspection and local selection. RoleLaw
+expresses a preference for separation. One person, a group, an AI or SELF
+may bake and taste. AIOven denotes the coding process. FidelityLaw tracks
+the cumulative sweep. BoundaryLaw requires a projection, grant and matched
+receipt. Port failures with uncertain effects require host reconciliation.
+ContinuityLaw governs recovery decisions. SurfaceLaw assesses application
+faces. ReleaseLaw reports a technical result, never Baker acceptance or a
+publication grant. Check exact source, execution, candidate freshness and
+Baker acceptance independently. No model call is required.

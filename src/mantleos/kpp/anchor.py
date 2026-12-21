@@ -32,8 +32,18 @@ def _source(path):
         raise KPPError('Anchor source must be UTF-8') from error
 
 
+def _is_finite(source):
+    lines = (line.partition("#")[0].split() for line in source.splitlines())
+    return next((line[:1] == ["anchor"] for line in lines if line), False)
+
+
 def _inspect(blob, source):
     try:
+        if _is_finite(source):
+            from ..genesis.nucleus import nucleus_command
+            return {"profile":"anchor.finite/1","source_sha256":hashlib.sha256(blob).hexdigest(),
+                    "source_bytes":len(blob),"native":nucleus_command("check",[source]),
+                    "effect":"COMPUTE_ONLY","authority":"NONE"}
         report = inspect_blueprint(source)
     except (ValueError, TypeError, UnicodeError) as error:
         raise KPPError(str(error)) from error
@@ -52,6 +62,18 @@ def inspect_file(path):
 def run_file(path, command=None):
     _, source = _source(path)
     try:
+        if _is_finite(source):
+            from ..genesis.anchor import parse
+            rule = parse(source)
+            if type(command) is not dict or set(command) - {"inputs","state"}:
+                raise ValueError("Expected {inputs, optional state}")
+            values = command.get("inputs")
+            if type(values) is not dict or set(values) != set(rule.inputs):
+                raise ValueError("Expected exactly the named inputs")
+            if any(type(v) is not str for v in values.values()) or type(command.get("state","")) is not str:
+                raise ValueError("Expected a string for each symbol")
+            result, state = rule.evaluate(*(values[k] for k in rule.inputs), state=command.get("state"))
+            return json.dumps({"output":result,"state":state,"authority":"NONE"})
         result = execute_blueprint(source, command)
         return result['stdout'] if 'stdout' in result else json.dumps(result, ensure_ascii=False)
     except (ValueError, TypeError, UnicodeError) as error:

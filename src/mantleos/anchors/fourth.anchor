@@ -1,0 +1,12 @@
+anchor Fourth
+# Emit on every fourth consecutive high. Low rearms immediately.
+input x in {0, 1}
+states in {start, first, second, third}
+outputs in {0, 1}
+budget 2 4
+on * 0 -> 0 start
+on start 1 -> 0 first
+on first 1 -> 0 second
+on second 1 -> 0 third
+on third 1 -> 1 start
+assert * 0 -> 0 start

@@ -1,0 +1,11 @@
+anchor ParityXor
+# Same behavior, tighter budget. Try lab.py solve ... --op 0110
+input x in {0, 1}
+states in {even, odd}
+outputs in {0, 1}
+budget 1 1
+on even 0 -> 0 even
+on even 1 -> 1 odd
+on odd 0 -> 1 odd
+on odd 1 -> 0 even
+assert odd 0 -> 1 odd

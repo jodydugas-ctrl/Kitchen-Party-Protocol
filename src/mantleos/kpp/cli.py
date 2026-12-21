@@ -21,6 +21,13 @@ def print_json(obj):
     print(json.dumps(obj,indent=2,ensure_ascii=False))
 
 def main(argv=None):
+    values = sys.argv[1:] if argv is None else argv
+    if values[:1] == ["app"]:
+        from ..baker.build import app_main
+        return app_main(values[1:])
+    if values[:1] == ["nucleus"]:
+        from ..genesis.nucleus import nucleus_main
+        return nucleus_main(values[1:])
     argv=list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0]=='reflex-book':
         from ..reflex_book.cli import main as reflex_book_main

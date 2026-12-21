@@ -1,0 +1,9 @@
+anchor Echo
+input x in {0, 1}
+states in {clear, pending}
+outputs in {0, 1}
+budget 1 0
+on clear 0 -> 0 clear
+on clear 1 -> 0 pending
+on pending 0 -> 1 clear
+on pending 1 -> 1 pending

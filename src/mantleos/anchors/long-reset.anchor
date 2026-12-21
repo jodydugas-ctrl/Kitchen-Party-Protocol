@@ -1,0 +1,15 @@
+anchor LongReset
+# Four states on a cycle under 1. Zero merges only D into A.
+input x in {0, 1}
+states in {A, B, C, D}
+outputs in {0, 1}
+supply high
+budget 2 any
+on A 0 -> 0 A
+on B 0 -> 0 B
+on C 0 -> 0 C
+on D 0 -> 1 A
+on A 1 -> 0 B
+on B 1 -> 0 C
+on C 1 -> 0 D
+on D 1 -> 1 A

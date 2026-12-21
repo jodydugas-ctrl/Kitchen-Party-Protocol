@@ -1,0 +1,17 @@
+anchor Fit
+input finding in {verified, denied, unavailable, broken, unknown, absent}
+input needed in {yes, no}
+states in {idle}
+outputs in {reuse, refuse, defer, repair, inspect, propose, stop}
+on idle denied * -> refuse idle
+on idle verified yes -> reuse idle
+on idle unavailable yes -> defer idle
+on idle broken yes -> repair idle
+on idle unknown yes -> inspect idle
+on idle absent yes -> propose idle
+on idle verified no -> stop idle
+on idle unavailable no -> stop idle
+on idle broken no -> stop idle
+on idle unknown no -> stop idle
+on idle absent no -> stop idle
+assert * denied * -> refuse *

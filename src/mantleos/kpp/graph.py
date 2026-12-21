@@ -176,7 +176,13 @@ def functional_graph(recipe, state, scan=None, activity=None, workspace=None):
         from .conformance import coverage_matrix
         matrix=coverage_matrix(workspace)
     from .construction import construction_plan
-    return {"construction":construction_plan(recipe), "schema":"kpp.functional-graph/1", "recipe_hash":state["recipe_hash"],
+    from ..genesis.laws import decide
+    has_surface = bool(recipe.get("reference_gui")) or bool(matrix) or bool(scan and scan.get("html_surfaces"))
+    form = "ref_grounded" if recipe.get("reference_gui") else "guessed" if has_surface else "missing"
+    facet = decide("FacetLaw","app" if recipe.get("product_kind") != "identity" else "identity",
+                   "covered" if accepted and all(a["id"] in accepted for a in recipe["anchors"] if a["required"]) else "missing",
+                   form, "covered" if recipe.get("preserves") else "missing")[0]
+    return {"facet_action":facet, "construction":construction_plan(recipe), "schema":"kpp.functional-graph/1", "recipe_hash":state["recipe_hash"],
             "nodes":nodes,"edges":edges,"anchor_binding":shared_binding,
             "views":{
                 "fidelity": {str(d):sorted(a["id"] for a in recipe["anchors"] if a["depth"] == d)

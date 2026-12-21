@@ -1,0 +1,203 @@
+"""Functions copied from trusted source into offline applications."""
+def unique(items):
+    result = dict(items)
+    if len(items) != len(result):
+        raise ValueError("duplicate key")
+    return result
+
+
+def normalized(value):
+    if isinstance(value, list):
+        return tuple(normalized(x) for x in value)
+    if type(value) in (str, int):
+        return value
+    raise ValueError("invalid typed value")
+
+
+def fingerprint(world):
+    return sha256(json.dumps(world, ensure_ascii=True, sort_keys=True).encode()).hexdigest()
+
+
+def s1_schema():
+    return {key:list(Graph.inputs[key]) for key in CONFIG['proposed']}
+
+
+def s1_call(provider=None, *, enabled=False):
+    if not enabled or provider is None:
+        return {'status':'DORMANT','authority':'NONE'}
+    return provider(s1_schema())
+
+
+class Graph:
+    inputs = CONFIG['inputs']
+    states = (CONFIG['reset'],)
+
+    @staticmethod
+    def step(state, *args):
+        values = dict(zip(Graph.inputs, args, strict=True))
+        outputs, after = {}, {}
+        for name in CONFIG['order']:
+            ports = CONFIG['ports'][name]
+            args = [values[name+'.'+k] for k in ports]
+            outputs[name], after[name] = STEPS[name](state[name], *args)
+            for dest, mapping in CONFIG['links'].get(name, []):
+                values[dest] = mapping[outputs[name]]
+        return tuple(outputs.items()), after
+
+
+class SessionPort:
+    """The local receiver owns session data only. Replace explicitly for host effects."""
+    def observe(self, world):
+        return {key:world[key] for key in CONFIG['observed']}
+
+    digest = staticmethod(fingerprint)
+
+    def authorize(self, world, intent, payload):
+        route = ROUTES.get(tuple(v for _,v in intent))
+        if set(payload) != (set(route[1])-world.keys() if route else set()):
+            raise ValueError('payload does not match dispatch')
+        self.prepared = dict(world)
+        if route:
+            op, args, targets = route
+            values = {**world, **payload}
+            answer = TYPED[op](*(values[k] for k in args))
+            self.prepared.update(zip(targets, (answer,) if len(targets)==1 else answer, strict=True))
+        return all(key in STEPS for key, _ in intent)
+
+    def apply_tx(self, world, intent, payload, epoch):
+        result = self.prepared
+        route = ROUTES.get(tuple(v for _,v in intent))
+        return (result, epoch), fingerprint(result), ('session',) if route else ()
+
+    def readback(self, received):
+        world, epoch = received
+        return self.digest(world), epoch
+
+    def reconcile(self, world, receipt):
+        return False
+
+
+class Application:
+    def __init__(self, port=None):
+        self.world = {k:normalized(v) for k,v in CONFIG['initial'].items()}
+        self.mem = Membrane(Graph, port if port is not None else SessionPort(),
+                            observed=CONFIG['observed'])
+
+    def tick(self, events, payload=None, *, provider=None, enabled=False):
+        if type(events) is not dict or set(events) != set(Graph.inputs)-self.mem.observed:
+            raise ValueError("expected all S2 inputs")
+        if payload is None:
+            payload = {}
+        if type(payload) is not dict or payload.keys() & self.world.keys() or payload.keys()-PAYLOAD:
+            raise ValueError("invalid payload")
+        payload = {k:normalized(v) for k,v in payload.items()}
+        values = dict(events)
+        mode = 's2_only'
+        if enabled and CONFIG['proposed']:
+            response = s1_call(provider, enabled=True)
+            try:
+                choices, _ = projection(Graph, response, CONFIG['proposed'])
+            except BoundaryError as error:
+                if error.reason != 'escalate_s2':
+                    raise
+            else:
+                values.update(choices)
+                mode = 'projected'
+        if any(type(x) is not str for x in values.values()):
+            raise ValueError("invalid event")
+        received, receipt = self.mem.step(self.world, values, payload=payload)
+        self.world, _ = received
+        return dict(outputs=dict(receipt.intent), states=dict(self.mem.state), world=dict(self.world),
+                    epoch=receipt.epoch, mode=mode, authority='NONE')
+
+
+def self_test():
+    app = Application()
+    for i, (payload, expected) in enumerate(CONFIG['oracles']):
+        rows = {name:trace[i] for name,trace in CONFIG['traces'].items()}
+        events = {name+'.'+k:v for name,row in rows.items()
+                  for k,v in zip(CONFIG['ports'][name], row[:-2], strict=True)
+                  if name+'.'+k in Graph.inputs and name+'.'+k not in CONFIG['observed']}
+        if any(app.world[k] != rows[k.split('.')[0]][CONFIG['ports'][k.split('.')[0]].index(k.split('.')[1])]
+               for k in CONFIG['observed']):
+            raise ValueError('observation mismatch')
+        result = app.tick(events,payload)
+        if (result['outputs'] != {k:r[-2] for k,r in rows.items()}
+                or result['states'] != {k:r[-1] for k,r in rows.items()}
+                or result['world'] != {k:normalized(v) for k,v in expected.items()}):
+            raise ValueError(f'oracle mismatch at tick {i}')
+    return dict(ok=True, ticks=len(CONFIG['oracles']), cases=CONFIG['cases'],
+                s1=s1_call()['status'], authority='NONE')
+
+
+def window():
+    import tkinter as tk
+    cfg = CONFIG['surface']
+    app = Application()
+    root = tk.Tk()
+    root.title(cfg['title'])
+    root.geometry('620x430')
+    root.columnconfigure(0, weight=1)
+    root.rowconfigure(0, weight=1)
+    editor = tk.Text(root, wrap='word', undo=True, padx=14, pady=14, font='TkFixedFont',
+                     bg='#fcfaf4', fg='#172f36', insertbackground='#172f36')
+    editor.grid(row=0,column=0,sticky='nsew')
+    bar = tk.Frame(root, bg='#173f45', padx=8, pady=6)
+    bar.grid(row=1,column=0,sticky='ew')
+    name, state, question, modal = cfg['modal']
+
+    def refresh():
+        locked = app.mem.state[name] == state
+        editor.config(state='normal')
+        text = app.world[cfg['editor']]
+        if editor.get('1.0','end-1c') != text:
+            editor.delete('1.0','end')
+            editor.insert('1.0',text)
+            editor.edit_reset()
+        editor.edit_modified(False)
+        if locked:
+            editor.config(state='disabled')
+        for child in bar.winfo_children():
+            child.destroy()
+        label = question if locked else f"{len(text)} characters"
+        tk.Label(bar,text=label,fg='white',bg='#173f45').pack(side='left')
+        for title,key in (modal if locked else cfg['actions']).items():
+            tk.Button(bar,text=title,command=lambda k=key: send(k)).pack(side='right',padx=4)
+
+    def send(key):
+        app.tick({cfg['field']:key})
+        refresh()
+
+    def change(event=None):
+        if editor.edit_modified():
+            app.tick({cfg['field']:cfg['edit']},{cfg['draft']:editor.get('1.0','end-1c')})
+            refresh()
+
+    refresh()
+    editor.bind('<<Modified>>', change)
+    editor.focus_set()
+    return root
+
+
+def start():
+    if sys.argv[1:]==['--verify']:
+        from pathlib import Path
+        source, seal = Path(__file__).read_text('utf8').rsplit('# sha256 ',1)
+        if sha256(source.encode()).hexdigest()+'\n' != seal:
+            raise ValueError('changed application')
+        print(json.dumps(self_test()))
+    elif sys.argv[1:]==['--jsonl'] or not sys.argv[1:] and not CONFIG['surface']:
+        app = Application()
+        for line in sys.stdin:
+            try:
+                item = json.loads(line,object_pairs_hook=unique)
+                if type(item) is not dict or set(item)-{'events','payload'}:
+                    raise ValueError("expected events and optional payload")
+                result = app.tick(item['events'], item.get('payload'))
+            except (KeyError, ValueError, TypeError) as error:
+                result = dict(error=str(error),authority='NONE')
+            print(json.dumps(result),flush=True)
+    elif not sys.argv[1:]:
+        window().mainloop()
+    else:
+        raise SystemExit('expected --verify or --jsonl')

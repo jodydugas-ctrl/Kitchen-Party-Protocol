@@ -21,6 +21,13 @@ def _write_new(path, value):
 
 
 def main(argv=None):
+    values = sys.argv[1:] if argv is None else argv
+    if values[:1] == ["app"]:
+        from .baker.build import app_main
+        return app_main(values[1:])
+    if values[:1] == ["nucleus"]:
+        from .genesis.nucleus import nucleus_main
+        return nucleus_main(values[1:])
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == 'heart':
         from .heart_trial import main as heart_main

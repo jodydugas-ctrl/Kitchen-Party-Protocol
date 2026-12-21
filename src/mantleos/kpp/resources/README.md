@@ -1,5 +1,7 @@
 # Kitchen Party Protocol
 
+Default finite app delivery → one runnable Name.anchor.md. Run `kpp app demo` then `python3 -I PocketPad.anchor.md --verify`. See [app recipe](docs/APP.md). Explicit design, blueprint and Canvas targets retain their own formats.
+
 Build useful software from a Pantry and a pinned Recipe. The Baker chooses the
 outcome; the Oven implements it; Scan gathers observations; Chase works through
 the unmet obligations. Useful software can be used while BUILDING. Completion

@@ -38,7 +38,9 @@ def inventory(root):
 
 def verifier_pin():
     here = Path(__file__).parent
-    return digest({**{n: hashlib.sha256((here.parent / n).read_bytes()).hexdigest() for n in ('anchors.py', 'anchor_design.py')}, **{n: hashlib.sha256((here / n).read_bytes()).hexdigest()
+    shared = {p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in (here.parent/"genesis").glob("*.py")}
+    return digest({"genesis":shared, **{n: hashlib.sha256((here.parent / n).read_bytes()).hexdigest() for n in ('anchors.py', 'anchor_design.py')}, **{n: hashlib.sha256((here / n).read_bytes()).hexdigest()
                    for n in ('satisfaction.py', 'core.py', 'graph.py', 'workshop.py', 'build.py', 'testing.py', 'construction.py')}})
 
 
@@ -180,7 +182,12 @@ def plan(workspace, batch_size=1):
     required = protected | set(targets)
     cases = [c for c in spec['cases'] if set(c['obligations']) & required]
     caps = read_json(run['context_path'])['capabilities']
-    blockers = ['Unavailable capability: ' + cap for c in cases for cap in c['requires'] if caps.get(cap) is not True]
+    from ..genesis.laws import decide, fidelity
+    choices = {cap:decide("CapabilityLaw",
+                    "local_matched" if caps.get(cap) is True else "missing","strict","bounded")[0]
+               for c in cases for cap in c["requires"]}
+    blockers = ["Unavailable capability: " + cap for cap,action in choices.items()
+                if action != "use_local_native"]
     current = inventory(run['candidate_root'])
     if needed - established and not targets:
         blockers.append('No independently ready target')
@@ -195,7 +202,17 @@ def plan(workspace, batch_size=1):
             status = 'FAILED'
         elif not needed - established:
             status = 'VERIFIED'
-    return {'schema': 'kpp.satisfaction-plan/1', 'run': state['satisfaction']['run'],
+    events = ["draft_done"] + ["pass_ok"] * len(established)
+    if status == "VERIFIED":
+        events.extend(["all_clear","pass_ok"])
+    elif status == "STALE":
+        events.append("alter")
+    elif status in ("BLOCKED","FAILED"):
+        events.append("conflict_or_fail")
+    sweep = fidelity(events)
+    if status == "VERIFIED" and sweep["state"] != "verified":
+        raise KPPError("Unfinished fidelity sweep")
+    return {"sweep":sweep, "capability_plan":choices, 'schema': 'kpp.satisfaction-plan/1', 'run': state['satisfaction']['run'],
             'revision': state['revision'], 'targets': targets, 'prior': sorted(established),
             'required_obligations': sorted(required), 'required_cases': cases,
             'candidate': current, 'fidelity': recipe['fidelity'],
@@ -267,7 +284,14 @@ def check(workspace, report=None):
 def completion_guard(workspace):
     recipe, state = load(workspace)
     if 'satisfaction' in state:
-        verified = set(check(workspace)['anchors'])
+        from ..genesis.membrane import check_boundary
+        evidence = check(workspace)
+        verified = set(evidence["anchors"])
+        packet = plan(workspace)
+        if packet["status"] != "VERIFIED" or packet["sweep"]["state"] != "verified":
+            raise KPPError("Fresh cumulative proof required")
+        # A technical pass is an observation. Baker acceptance is separately checked.
+        check_boundary(matched=evidence["fresh"])
         if any(a['required'] and a['id'] not in verified for a in recipe['anchors']):
             raise KPPError('Cumulative verification does not cover all mandatory obligations')
 

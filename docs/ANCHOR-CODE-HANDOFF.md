@@ -1,7 +1,11 @@
-# ANCHOR CODE — SELF-CONTAINED AGENT & LLM HANDOFF (`v1.1`)
+# ANCHOR CODE — DESIGN AND BLUEPRINT HANDOFF (`v1.1`)
+
+Default finite app delivery → one runnable Name.anchor.md. Run `kpp app demo` then `python3 -I PocketPad.anchor.md --verify`. See [app recipe](APP.md). Explicit design, blueprint and Canvas targets retain their own formats.
+
+Finite decision → versionless `anchor NAME` → `kpp nucleus check FILE` → `kpp nucleus ir FILE`. Use `kpp nucleus laws` for the nine rules. See SYSTEMS.md for traces and wiring. For effects use a trusted Membrane port with separate observed, event and proposal inputs. Proposals carry no grant. Typed text/history bindings use the separate 2.1 compiler. The design, TSV and executable blueprint profiles below have separate grammars.
 
 > **OPERATIONAL DIRECTIVE FOR RECEIVING LLM / CODING AGENT**
-> This document is a **self-contained, offline specification and homoiconic bootstrap** for **Anchor Code**, aligned verbatim with `src/mantleos/` and `mantleos.kpp`.
+> This document is a **self-contained, offline specification and homoiconic bootstrap** for the **design and blueprint profiles**, aligned verbatim with `src/mantleos/` and `mantleos.kpp`.
 >
 > **How this file teaches by example:**
 > 1. **Section 1** is rendered via `mantleos.anchor_design.render()` as a canonical **`.anchor.txt` Design Contract** (`anchor.design/1`).

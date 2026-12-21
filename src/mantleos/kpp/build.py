@@ -25,11 +25,29 @@ BUILD_RULE = (
     'report the exact remaining obligations and resume point; do not claim COMPLETE. '
     'Follow the pinned implementation choices; use an existing complete Anchor profile only when the recipe selects an .anchor artifact. '
     'Do not regenerate its bridge/Python target for every streamed source fragment. '
+    'Default finite app delivery is a runnable Name.anchor.md from app bake. Keep explicit Canvas and blueprint targets distinct. '
     'These are host workflow steps, not new Anchor opcodes or authority grants.'
 )
 
 
-def step(workspace):
+def step(workspace, *, separated=False):
+    """Use the same recipe graph for human, model and SELF improvement."""
+    from ..genesis.laws import decide, assign_scope
+    if type(separated) is not bool:
+        raise KPPError("Expected a role separation flag")
+    packet = _current_step(workspace)
+    roles = "separated" if separated else "single_entity"
+    mode = "improve_loop" if packet["phase"] == "BUILDING" else "default_author"
+    packet["nucleus"] = {
+        "role_action":decide("RoleLaw",mode,roles)[0],
+        "role_mode":roles, "authority":"NONE",
+        "effect_owner":assign_scope(None, effects=True),
+        "fidelity":packet.get("satisfaction",{}).get("sweep"),
+    }
+    return packet
+
+
+def _current_step(workspace):
     """Small current work packet, derived from the one recipe and acceptance graph."""
     recipe, state = load(workspace)
     if 'satisfaction' in state:

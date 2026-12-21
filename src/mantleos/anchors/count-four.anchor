@@ -1,0 +1,16 @@
+anchor CountFour
+# Emit on each fourth high, even when separated by long quiet periods.
+input x in {0, 1}
+states in {zero, one, two, three}
+outputs in {0, 1}
+supply high
+budget 2 any
+on zero 0 -> 0 zero
+on one 0 -> 0 one
+on two 0 -> 0 two
+on three 0 -> 0 three
+on zero 1 -> 0 one
+on one 1 -> 0 two
+on two 1 -> 0 three
+on three 1 -> 1 zero
+assert * 0 -> 0 *

@@ -1,0 +1,11 @@
+anchor Remember
+# Hold the first observed high until reset.
+input x in {0, 1}
+states in {clear, seen}
+outputs in {0, 1}
+supply high
+budget 1 any
+on clear 0 -> 0 clear
+on clear 1 -> 1 seen
+on seen * -> 1 seen
+assert seen * -> 1 seen

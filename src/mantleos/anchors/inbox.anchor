@@ -1,0 +1,13 @@
+anchor Inbox
+# Signal once on a trailing 100. A missing observation breaks continuity.
+input x in {0, 1}
+states in {idle, active, gap}
+outputs in {0, 1, hold}
+budget 2 2
+pause - 0
+restart ? hold
+on * 1 -> 0 active
+on idle 0 -> 0 idle
+on active 0 -> 0 gap
+on gap 0 -> 1 idle
+assert * 1 -> 0 active

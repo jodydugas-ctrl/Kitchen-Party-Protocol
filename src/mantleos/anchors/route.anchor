@@ -1,0 +1,16 @@
+anchor Route
+input gate in {deny, hold, allow}
+input work in {reflex, judge, create}
+input one in {ready, down}
+input two in {ready, down}
+states in {idle}
+outputs in {DENY, HOLD, LOCAL, BODY_CALL, MIND_CALL}
+on idle deny * * * -> DENY idle
+on idle hold * * * -> HOLD idle
+on idle allow reflex * * -> LOCAL idle
+on idle allow judge ready * -> BODY_CALL idle
+on idle allow judge down * -> HOLD idle
+on idle allow create * ready -> MIND_CALL idle
+on idle allow create * down -> HOLD idle
+assert * deny * * * -> DENY *
+assert * hold * * * -> HOLD *

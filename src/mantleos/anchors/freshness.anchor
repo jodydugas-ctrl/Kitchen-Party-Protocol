@@ -1,0 +1,17 @@
+anchor Freshness
+input internal in {yes, no}
+input face in {yes, no}
+input epoch_match in {yes, no}
+input face_eq_internal in {yes, no}
+input matches_expected in {yes, no}
+states in {idle}
+outputs in {no_nerve, unknown, stale, conflict, shared_error, verified}
+on idle no yes * * * -> no_nerve idle
+on idle no no * * * -> unknown idle
+on idle yes no * * * -> unknown idle
+on idle yes yes no * * -> stale idle
+on idle yes yes yes no * -> conflict idle
+on idle yes yes yes yes no -> shared_error idle
+on idle yes yes yes yes yes -> verified idle
+assert * yes yes no * * -> stale *
+assert * no yes * * * -> no_nerve *

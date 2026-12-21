@@ -166,7 +166,12 @@ def discover(repo, query="", tissue=None, context=None, limit=10, *, organ=None)
         context_match=context in lbl["preferred_for"] if context else False
         score=len(matched)*5+int(context_match)*4+int(tissue in lbl["tissues"] if tissue else False)*2
         candidates.append((score,item["id"],lbl))
-    candidates.sort(key=lambda r:(-r[0],r[1]))
+    from ..genesis.laws import decide
+    for _,_,entry in candidates:
+        source = entry["source"]
+        match = "local_matched" if source.get("integrity") == "PIN_MATCH" else "missing"
+        entry["capability_action"] = decide("CapabilityLaw",match,"strict","bounded")[0]
+    candidates.sort(key=lambda r:(-r[0],r[2]["capability_action"] != "use_local_native",r[1]))
     return {"schema":"kpp.pantry-discovery/1", "query":query,"context":context,"tissue":tissue,
             **({"organ": organ} if organ is not None else {}),
             "scope":"Metadata match only; neither code review nor recipe compatibility proof",

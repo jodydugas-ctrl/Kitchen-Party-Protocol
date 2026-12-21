@@ -1,0 +1,9 @@
+anchor Rhythm
+# Alternate on every tick, regardless of external activity.
+input x in {0, 1}
+states in {ready, quiet}
+outputs in {0, 1}
+supply high
+budget 1 1
+on ready * -> 1 quiet
+on quiet * -> 0 ready
